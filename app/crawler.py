@@ -412,7 +412,8 @@ class DynamicCrawler:
             p_start = int(self.pagination.get("start", 0))
             p_step = int(self.pagination.get("step", 1))
             kw_param = self.params.get("keyword_param")
-            base_params = {k: v for k, v in self.params.items() if k != "keyword_param"}
+            kw_format = self.params.get("keyword_format")
+            base_params = {k: v for k, v in self.params.items() if k not in ["keyword_param", "keyword_format"]}
             
             # Use session for better connection reuse and cookie handling
             with requests.Session() as session:
@@ -425,7 +426,10 @@ class DynamicCrawler:
                         
                     params = dict(base_params)
                     if kw_param:
-                        params[kw_param] = keyword
+                        if kw_format:
+                            params[kw_param] = kw_format.format(keyword)
+                        else:
+                            params[kw_param] = keyword
                     if p_name:
                         params[p_name] = p_start + i * p_step
                     

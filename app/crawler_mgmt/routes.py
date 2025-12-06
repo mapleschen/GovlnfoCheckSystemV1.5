@@ -156,10 +156,63 @@ def api_analyze():
 @bp.route('/api/test', methods=['POST'])
 @login_required
 def api_test():
-    from app.crawler import DynamicCrawler
+    import uuid
+    from flask import current_app
+    from app.collect.routes import _run_job, job_store
+    
     data = request.get_json(force=True) or {}
     keyword = data.get('keyword') or ''
+    name = data.get('name')
     config = data.get('config') or {}
-    c = DynamicCrawler(config)
-    items = c.crawl(keyword, limit=int(data.get('limit', 10)), max_pages=int(data.get('max_pages', 1)))
-    return jsonify({"code":0, "data": items})
+    base_url = config.get('base_url', '')
+    
+    # Determine source
+    src = name
+    # Heuristic: if name implies Baidu or URL implies Baidu
+    if src == '百度新闻' or (src and 'baidu' in src.lower()):
+        src = 'baidu'
+    elif not src and 'baidu.com' in base_url:
+        src = 'baidu'
+    
+    # User requested settings
+    limit = 10
+    max_pages = 5
+    
+    job_id = uuid.uuid4().hex
+    # Initialize job in store
+    job_store[job_id] = {
+        "state": "running", 
+        "progress": 0, 
+        "items": [], 
+        "src": src, 
+        "keyword": keyword, 
+        "status_text": "Testing..."
+    }
+    
+    try:
+        # Run job synchronously
+        _run_job(job_id, keyword, limit, max_pages, src, current_app._get_current_object())
+        
+        job = job_store.get(job_id)
+        if not job:
+            return jsonify({"code": 1, "msg": "Job execution failed (job lost)"})
+            
+        items = job.get("items", [])
+        error = job.get("error")
+        
+        # Clean up
+        if job_id in job_store:
+            del job_store[job_id]
+            
+        if error:
+            return jsonify({"code": 1, "msg": f"Crawler error: {error}"})
+            
+        if not items:
+            return jsonify({"code": 1, "msg": "No data collected (check keyword or source)"})
+            
+        return jsonify({"code": 0, "data": items})
+        
+    except Exception as e:
+        if job_id in job_store:
+            del job_store[job_id]
+        return jsonify({"code": 1, "msg": f"System error: {str(e)}"})

@@ -23,6 +23,11 @@
             <option value="baidu">百度新闻</option>
             <option value="xinhua">新华网</option>
             <option value="chinaso">中国搜索</option>
+            {% for s in sources %}
+            {% if s.name not in ['百度新闻','新华网','中国搜索','baidu','xinhua','chinaso'] %}
+            <option value="{{ s.name }}">{{ s.name }}</option>
+            {% endif %}
+            {% endfor %}
           </select>
         </div>
       </div>

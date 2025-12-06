@@ -149,7 +149,7 @@ layui.use(['table','form','layer'], function(){
       layer.prompt({title:'输入测试关键词，如：成都', formType:0}, function(value, index){
         layer.close(index);
         var load = layer.load(1);
-        $.ajax({url:'/crawler_mgmt/api/test', type:'POST', contentType:'application/json', data:JSON.stringify({keyword:value, config:cfg, limit:10, max_pages:1}), success:function(res){
+        $.ajax({url:'/crawler_mgmt/api/test', type:'POST', contentType:'application/json', data:JSON.stringify({keyword:value, config:cfg, name:d.name, limit:10, max_pages:1}), success:function(res){
           layer.close(load);
           if(res.code===0){
             var html = '<div style="max-height:420px; overflow:auto; padding:10px;">';

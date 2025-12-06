@@ -24,7 +24,8 @@ def admin_required(f):
 @bp.route('/')
 @login_required
 def index():
-    return render_template('collect/index.html')
+    sources = CrawlSource.query.filter_by(is_active=True).all()
+    return render_template('collect/index.html', sources=sources)
 
 def _run_job(job_id, keyword, limit, max_pages, src, app):
     with app.app_context():
@@ -109,7 +110,7 @@ def _run_job(job_id, keyword, limit, max_pages, src, app):
         else:
             # Xinhua or others
             job["status_text"] = "正在获取列表..."
-            page_items = crawler.crawl(keyword, limit=limit, max_pages=1)
+            page_items = crawler.crawl(keyword, limit=limit, max_pages=max_pages)
             total_steps = len(page_items) if page_items else 1
             current_step = 0
             for it in page_items:
